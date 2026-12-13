@@ -1,0 +1,34 @@
+Route (app)                                                          Size  First Load JS
+┌ ƒ /                                                              3.6 kB         161 kB
+├ ○ /_not-found                                                      1 kB         102 kB
+├ ○ /about                                                          170 B         106 kB
+├ ƒ /api/posts                                                      142 B         101 kB
+├ ● /blog/[slug]                                                    170 B         106 kB
+├   ├ /blog/shipping-a-nextjs-blog-that-scores-100-on-lighthouse
+├   ├ /blog/react-server-components-without-the-hype
+├   ├ /blog/what-actually-moves-lcp-on-mobile
+├   └ [+19 more paths]
+├ ƒ /dashboard                                                      142 B         101 kB
+├ ƒ /posts                                                        3.57 kB         115 kB
+├ ƒ /posts/edit/[id]                                              5.11 kB         143 kB
+├ ƒ /posts/filter/[tagName]                                       1.02 kB         113 kB
+├ ƒ /posts/new                                                    6.27 kB         177 kB
+├ ○ /preview                                                      3.19 kB         117 kB
+├ ƒ /settings                                                       142 B         101 kB
+├ ƒ /sign-in/[[...sign-in]]                                       2.38 kB         137 kB
+├ ○ /sitemap.xml                                                    142 B         101 kB
+├ ƒ /tags                                                         5.72 kB         135 kB
+├ ƒ /tags/[tagName]                                               2.12 kB         159 kB
+├ ○ /test/gemini                                                     4 kB         146 kB
+└ ○ /topic                                                          490 B         104 kB
++ First Load JS shared by all                                      101 kB
+  ├ chunks/6304-5daa09bafe6455ac.js                               44.5 kB
+  ├ chunks/d5c44ed9-2e9dc764ed641cea.js                           54.1 kB
+  └ other shared chunks (total)                                   2.16 kB
+
+
+ƒ Middleware                                                      78.2 kB
+
+○  (Static)   prerendered as static content
+●  (SSG)      prerendered as static HTML (uses generateStaticParams)
+ƒ  (Dynamic)  server-rendered on demand

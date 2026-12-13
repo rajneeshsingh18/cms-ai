@@ -1,0 +1,73 @@
+/* Hand-written styles for src/components/laptops/story (imported by src/app/globals.css). Keep rules inside @layer components. */
+@layer components {
+  /*
+   * The laptop story (ADR-021) reuses the phone story's layout, plate, rail
+   * and overlay styles (../../phones/story/story.css) and the same motion
+   * runtime. Only the device box differs: a landscape 480 × 380 box
+   * (./geometry.ts) holding the 400 × 300 drawing, with "front" and "side"
+   * faces instead of a phone's front and back.
+   */
+  .story-laptop .story-plate {
+    max-width: 34rem;
+    margin-inline: auto;
+  }
+
+  /* The stage follows the plate's width, so the box keeps its ratio in every layout. */
+  .story-laptop .story-stage {
+    height: auto;
+    aspect-ratio: 24 / 19;
+  }
+
+  .story-laptop .story-device {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 24 / 19;
+  }
+
+  /* The laptop, 400 × 300 units at (40, 40) in the 480 × 380 box. */
+  .story-laptop .story-face {
+    left: 8.3333%;
+    top: 10.5263%;
+    width: 83.3333%;
+    height: 78.9474%;
+  }
+
+  .story-laptop .story-face[data-story-face='photo'] {
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Static mode: both views at once, the profile tucked behind the open laptop. */
+  .story-laptop .story-face[data-story-face='side'] {
+    transform: translate(-16%, 12%) rotate(-4deg) scale(0.68);
+  }
+
+  .story-laptop .story-face[data-story-face='front'] {
+    transform: translate(8%, -6%) rotate(2deg) scale(0.86);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* One laptop, centred; the script turns it from chapter to chapter. */
+    :where([data-js]) .story-laptop .story-face[data-story-face] {
+      transform: none;
+    }
+
+    :where([data-js]) .story-laptop .story-face[data-story-face='side'] {
+      opacity: 0;
+    }
+  }
+
+  /* Phones in story mode: the short sticky plate keeps the stage's height, so the box is sized by height. */
+  @media (prefers-reduced-motion: no-preference) and (width < 64rem) and (height >= 36rem) {
+    :where([data-js]) .story-laptop .story-stage {
+      height: clamp(8.5rem, 22svh, 11rem);
+      aspect-ratio: auto;
+    }
+
+    :where([data-js]) .story-laptop .story-device {
+      width: auto;
+    }
+  }
+}

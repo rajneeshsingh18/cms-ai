@@ -1,49 +1,55 @@
-"use client";
-
 import Link from 'next/link';
-import { Button } from '@/components/ui/button';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 
 interface PaginationControlsProps {
   currentPage: number;
-  hasNextPage: boolean;
-  hasPrevPage: boolean;
-  basePath: string;
+  totalPages: number;
+  /** Builds the URL for a page, e.g. (n) => n === 1 ? '/' : `/page/${n}`. */
+  hrefFor: (page: number) => string;
 }
 
+const linkClass =
+  'inline-flex h-11 items-center gap-2 rounded-full border border-control px-5 font-semibold text-graphite transition-colors hover:border-graphite hover:bg-graphite hover:text-paper';
+const disabledClass =
+  'inline-flex h-11 items-center gap-2 rounded-full border border-hairline px-5 font-semibold text-steel/70';
+
+/**
+ * Server component. "Previous" on page 1 and "Next" on the last page render
+ * as inert text (an anchor cannot be disabled; the original linked to
+ * `?page=0` and to an empty page).
+ */
 export default function PaginationControls({
   currentPage,
-  hasNextPage,
-  hasPrevPage,
-  basePath,
-}: PaginationControlsProps) {
+  totalPages,
+  hrefFor,
+}: PaginationControlsProps): React.JSX.Element | null {
+  if (totalPages <= 1) return null;
+  const hasPrev = currentPage > 1;
+  const hasNext = currentPage < totalPages;
+
   return (
-    <div className="flex justify-center items-center gap-4">
-      <Button
-        asChild
-        disabled={!hasPrevPage}
-        className="decoration-black border-2 border-foreground rounded-md shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 transition-all disabled:opacity-50 disabled:shadow-none disabled:translate-x-0 disabled:translate-y-0"
-      >
-        <Link href={`${basePath}?page=${currentPage - 1}`}>
-          <ArrowLeft className="h-4 w-4 mr-2" />
-          Previous
+    <nav aria-label="Pagination" className="flex items-center justify-between gap-4 border-t border-hairline pt-8">
+      {hasPrev ? (
+        <Link href={hrefFor(currentPage - 1)} rel="prev" className={linkClass}>
+          <ArrowLeft className="size-4" aria-hidden="true" /> Previous
         </Link>
-      </Button>
-
-      <span className="font-mono text-sm">
-        Page {currentPage}
-      </span>
-
-      <Button
-        asChild
-        disabled={!hasNextPage}
-        className=" decoration-black border-2 border-foreground rounded-md shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 transition-all disabled:opacity-50 disabled:shadow-none disabled:translate-x-0 disabled:translate-y-0"
-      >
-        <Link href={`${basePath}?page=${currentPage + 1}`}>
-          Next
-          <ArrowRight className="h-4 w-4 ml-2" />
+      ) : (
+        <span aria-disabled="true" className={disabledClass}>
+          <ArrowLeft className="size-4" aria-hidden="true" /> Previous
+        </span>
+      )}
+      <p className="text-sm text-steel tabular-nums">
+        Page <span className="font-semibold text-graphite">{currentPage}</span> of {totalPages}
+      </p>
+      {hasNext ? (
+        <Link href={hrefFor(currentPage + 1)} rel="next" className={linkClass}>
+          Next <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
-      </Button>
-    </div>
+      ) : (
+        <span aria-disabled="true" className={disabledClass}>
+          Next <ArrowRight className="size-4" aria-hidden="true" />
+        </span>
+      )}
+    </nav>
   );
 }

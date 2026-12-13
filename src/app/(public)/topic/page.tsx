@@ -1,63 +1,76 @@
-import { prisma } from '@/lib/prisma';
-import { Badge } from '@/components/ui/badge';
+import type { Metadata } from 'next';
 import Link from 'next/link';
+import PageHeader from '@/components/PageHeader';
+import TopicIndex from '@/components/TopicIndex';
+import { popularTags } from '@/components/TopicChips';
+import { getPublishedSlugs, getTagsWithCounts } from '@/lib/posts';
+import { buildOpenGraph } from '@/lib/seo';
+import { groupByInitial, topicCount } from '@/lib/topics';
+
+export const revalidate = 3600;
+
+export const metadata: Metadata = {
+  title: 'Topics',
+  description: 'Every phone, brand and theme covered on the blog, A to Z.',
+  alternates: { canonical: '/topic' },
+  openGraph: buildOpenGraph({ url: '/topic' }),
+};
 
 /**
- * Fetches all tags from the database and includes a count of how many
- * PUBLISHED posts are associated with each tag.
+ * A–Z index of topics, laid out like a phone's contacts list (TopicIndex).
+ * The standfirst carries the numbers and the most-covered topics, so the
+ * page says what is here before anyone scrolls.
  */
-async function getAllTags() {
-  const tags = await prisma.tag.findMany({
-    include: {
-      _count: {
-        select: { 
-          posts: { where: { published: true } } // Only count published posts
-        },
-      },
-    },
-    orderBy: {
-      name: 'asc',
-    },
-  });
-
-  // Filter out tags that have no published posts
-  return tags.filter(tag => tag._count.posts > 0);
-}
-
-export default async function PublicTagsPage() {
-  const tags = await getAllTags();
+export default async function TopicsPage(): Promise<React.JSX.Element> {
+  const [tags, slugs] = await Promise.all([getTagsWithCounts(), getPublishedSlugs()]);
+  const groups = groupByInitial(tags);
+  const leaders = popularTags(tags, 3);
 
   return (
-    <div className="container mx-auto py-8 px-4">
-      <div className="text-center mb-12">
-        <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight">
-          Browse by Tag
-        </h1>
-        <p className="mt-4 text-lg text-muted-foreground">
-          Explore content by topics you're interested in.
-        </p>
-      </div>
+    <div className="page-container pb-16">
+      <PageHeader
+        title="Topics"
+        description={
+          tags.length > 0 ? (
+            <>
+              Every phone, brand and theme we have written about: {topicCount(tags.length)} across {slugs.length}{' '}
+              {slugs.length === 1 ? 'story' : 'stories'}.
+              {leaders.length > 0 ? (
+                <>
+                  {' '}
+                  Most covered:{' '}
+                  {leaders.map((tag, index) => (
+                    <span key={tag.name}>
+                      {index > 0 ? (index === leaders.length - 1 ? ' and ' : ', ') : null}
+                      <Link
+                        href={`/tags/${encodeURIComponent(tag.name)}`}
+                        prefetch={false}
+                        className="font-semibold text-graphite underline decoration-badge decoration-2 underline-offset-4"
+                      >
+                        {tag.name}
+                      </Link>{' '}
+                      <span className="tabular-nums">({tag.count})</span>
+                    </span>
+                  ))}
+                  .
+                </>
+              ) : null}
+            </>
+          ) : (
+            'Every phone, brand and theme we have written about.'
+          )
+        }
+      />
 
       {tags.length > 0 ? (
-        <div className="flex flex-wrap gap-4 justify-center">
-          {tags.map((tag) => (
-            <Link href={`/tags/${tag.name}`} key={tag.id}>
-              <Badge 
-                variant="outline" 
-                className="text-lg py-2 px-4 transition-all hover:bg-accent hover:scale-105"
-              >
-                {tag.name} ({tag._count.posts})
-              </Badge>
-            </Link>
-          ))}
-        </div>
+        <TopicIndex groups={groups} />
       ) : (
-        <div className="text-center py-10">
-          <h2 className="text-2xl font-semibold">No tags yet!</h2>
-          <p className="text-muted-foreground mt-2">
-            Once posts are published with tags, they will appear here.
+        <section className="py-16">
+          <h2 className="font-condensed text-3xl font-extrabold">No topics yet</h2>
+          <p className="mt-2 max-w-md text-steel">
+            Topics appear here once a published story is tagged. Start from the <Link href="/">latest stories</Link>.
           </p>
-        </div>
+        </section>
       )}
     </div>
   );

@@ -1,0 +1,77 @@
+[
+  {
+    "route": "/(admin)/posts/new/page",
+    "files": 11,
+    "firstLoadKB": 173.3
+  },
+  {
+    "route": "/(public)/page",
+    "files": 9,
+    "firstLoadKB": 157.1
+  },
+  {
+    "route": "/(public)/tags/[tagName]/page",
+    "files": 9,
+    "firstLoadKB": 155.6
+  },
+  {
+    "route": "/test/gemini/page",
+    "files": 7,
+    "firstLoadKB": 142.9
+  },
+  {
+    "route": "/(admin)/posts/edit/[id]/page",
+    "files": 10,
+    "firstLoadKB": 139.2
+  },
+  {
+    "route": "/sign-in/[[...sign-in]]/page",
+    "files": 7,
+    "firstLoadKB": 134.2
+  },
+  {
+    "route": "/(admin)/tags/page",
+    "files": 8,
+    "firstLoadKB": 132
+  },
+  {
+    "route": "/(public)/preview/page",
+    "files": 7,
+    "firstLoadKB": 114.3
+  },
+  {
+    "route": "/(admin)/posts/page",
+    "files": 7,
+    "firstLoadKB": 112.7
+  },
+  {
+    "route": "/(admin)/posts/filter/[tagName]/page",
+    "files": 7,
+    "firstLoadKB": 110.2
+  },
+  {
+    "route": "/(public)/about/page",
+    "files": 6,
+    "firstLoadKB": 103.7
+  },
+  {
+    "route": "/(public)/blog/[slug]/page",
+    "files": 6,
+    "firstLoadKB": 103.7
+  },
+  {
+    "route": "/(public)/topic/page",
+    "files": 6,
+    "firstLoadKB": 102
+  },
+  {
+    "route": "/(admin)/dashboard/page",
+    "files": 5,
+    "firstLoadKB": 98.5
+  },
+  {
+    "route": "/(admin)/settings/page",
+    "files": 5,
+    "firstLoadKB": 98.5
+  }
+]

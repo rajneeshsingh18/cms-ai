@@ -1,12 +1,6 @@
 import { prisma } from '@/lib/prisma';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { requireAdminPage } from '@/lib/auth';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import TagActions from './TagActions';
 import CreateTagForm from './CreateTagForm'; // Import the new client component
 
@@ -24,12 +18,13 @@ async function getAllTags() {
  * The main server component for the admin tags management page.
  */
 export default async function TagsPage() {
+  await requireAdminPage();
   const tags = await getAllTags();
 
   return (
     <div className="space-y-8">
       <h1 className="text-3xl md:text-4xl font-bold font-serif tracking-wide">Manage Tags</h1>
-      
+
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         {/* Render the new CreateTagForm client component */}
         <div className="md:col-span-1">
@@ -48,7 +43,7 @@ export default async function TagsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {tags.map(tag => (
+                {tags.map((tag) => (
                   <TableRow key={tag.id} className="border-b-2 border-foreground/30 last:border-b-0">
                     <TableCell className="font-mono font-semibold">{tag.name}</TableCell>
                     <TableCell className="font-mono">{tag._count.posts}</TableCell>
@@ -58,9 +53,11 @@ export default async function TagsPage() {
                   </TableRow>
                 ))}
                 {tags.length === 0 && (
-                    <TableRow>
-                        <TableCell colSpan={3} className="text-center h-24 font-mono">No tags found.</TableCell>
-                    </TableRow>
+                  <TableRow>
+                    <TableCell colSpan={3} className="text-center h-24 font-mono">
+                      No tags found.
+                    </TableCell>
+                  </TableRow>
                 )}
               </TableBody>
             </Table>

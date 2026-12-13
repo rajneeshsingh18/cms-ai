@@ -1,49 +1,100 @@
-@import "tailwindcss";
-@import "tw-animate-css";
+/*
+ * The public site's one stylesheet (ADR-017). The root layout loads it on every
+ * page, so it holds every class a public page uses, phone and laptop pages
+ * included. It must stay under Next's 100 KB chunk limit to ship as a single file.
+ *
+ * Only src/ is scanned for class names. By default Tailwind scans the whole
+ * project, Markdown included, so class names quoted in docs/ and in the agent
+ * skills under .agents/ became real CSS (about 15 KB).
+ *
+ * The admin area is left out to keep this sheet small. Admin pages load
+ * src/app/(admin)/admin.css on top of it, which covers every class in src/.
+ *
+ * Never split utilities across two sheets that load on the same page. Each
+ * sheet sorts only its own utilities, so `hidden` in a later sheet beats
+ * `md:flex` in an earlier one, and React keeps a sheet after a client-side
+ * navigation, so the damage spreads to pages visited afterwards.
+ */
+@import 'tailwindcss' source('../');
+@import './tokens.css';
+@import '../components/phones/page/page.css';
+@import '../components/phones/story/story.css';
+@import '../components/phones/viewer/viewer.css';
+@import '../components/phones/reviews/reviews.css';
+@import '../components/laptops/story/story.css';
+/* Tailwind v4 loads plugins from CSS. The old tailwind.config.js (v3 format,
+   CommonJS in an ESM package) was never read, so `prose` did nothing. */
+@plugin "@tailwindcss/typography";
+/* Admin-only files. The drafts preview (src/app/(public)/preview) is a public
+   route, so the badge and skeleton it uses stay in: list the other ui files one
+   by one, because an @source cannot re-include a file inside an excluded folder. */
+@source not './(admin)';
+@source not '../components/admin';
+@source not '../components/ui/alert-dialog.tsx';
+@source not '../components/ui/button.tsx';
+@source not '../components/ui/card.tsx';
+@source not '../components/ui/dialog.tsx';
+@source not '../components/ui/input.tsx';
+@source not '../components/ui/label.tsx';
+@source not '../components/ui/sheet.tsx';
+@source not '../components/ui/sonner.tsx';
+@source not '../components/ui/table.tsx';
+@source not '../components/ui/textarea.tsx';
+@source not '../components/ui/toggle.tsx';
+@source not '../components/AffiliateHelper.tsx';
+@source not '../components/PostList.tsx';
+@source not '../components/TiptapEditor.tsx';
+@source not '../components/background-gradient-animation.tsx';
 
+/*
+ * Dark theme ("OLED"), public site only. [data-site='public'] marks the public
+ * chrome, so the admin area keeps its light amber styling whatever the reader
+ * chose. Every text pair meets WCAG AA (ratios in docs/DESIGN_SYSTEM.md).
+ */
+[data-theme='dark'] [data-site='public'] {
+  --color-paper: #0c0d10;
+  --color-glass: #1a1d22;
+  --color-graphite: #eceef1;
+  --color-steel: #a3abb5;
+  --color-hairline: #2c3038;
+  --color-control: #737c89;
+  --color-badge: #ff5a47;
+  --focus-ring: var(--color-graphite);
+  color-scheme: dark;
+}
+/* Scrollbars and overscroll follow the theme on public pages only. */
+:root[data-theme='dark']:has([data-site='public']) {
+  color-scheme: dark;
+  background-color: #0c0d10;
+}
 
-/* ... (the rest of your global styles) ... */
-
-@custom-variant dark (&:is(.dark *));
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+/*
+ * Phone poster palettes (ADR-016). A phone page sets its palette's light and
+ * dark values inline (--pl-*, --pd-*; src/lib/phones/palettes.ts) on a
+ * `.poster` element. These rules pick the set for the active theme, and the
+ * poster-* colours (bg-poster-paper, text-poster-ink…; tokens.css) read the result.
+ */
+@layer components {
+  .poster {
+    --poster-paper: var(--pl-paper);
+    --poster-ink: var(--pl-ink);
+    --poster-muted: var(--pl-muted);
+    --poster-band: var(--pl-band);
+    --poster-band-ink: var(--pl-band-ink);
+    --poster-accent: var(--pl-accent);
+    --poster-bubble: var(--pl-bubble);
+    --poster-bubble-ink: var(--pl-bubble-ink);
+  }
+  [data-theme='dark'] [data-site='public'] .poster {
+    --poster-paper: var(--pd-paper);
+    --poster-ink: var(--pd-ink);
+    --poster-muted: var(--pd-muted);
+    --poster-band: var(--pd-band);
+    --poster-band-ink: var(--pd-band-ink);
+    --poster-accent: var(--pd-accent);
+    --poster-bubble: var(--pd-bubble);
+    --poster-bubble-ink: var(--pd-bubble-ink);
+  }
 }
 
 :root {
@@ -59,26 +110,13 @@
   --secondary: oklch(0.97 0.001 106.424);
   --secondary-foreground: oklch(0.216 0.006 56.043);
   --muted: oklch(0.97 0.001 106.424);
-  --muted-foreground: oklch(0.553 0.013 58.071);
+  --muted-foreground: oklch(0.47 0.013 58.071);
   --accent: oklch(0.97 0.001 106.424);
   --accent-foreground: oklch(0.216 0.006 56.043);
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.923 0.003 48.717);
   --input: oklch(0.923 0.003 48.717);
   --ring: oklch(0.709 0.01 56.259);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0.001 106.423);
-  --sidebar-foreground: oklch(0.147 0.004 49.25);
-  --sidebar-primary: oklch(0.216 0.006 56.043);
-  --sidebar-primary-foreground: oklch(0.985 0.001 106.423);
-  --sidebar-accent: oklch(0.97 0.001 106.424);
-  --sidebar-accent-foreground: oklch(0.216 0.006 56.043);
-  --sidebar-border: oklch(0.923 0.003 48.717);
-  --sidebar-ring: oklch(0.709 0.01 56.259);
 }
 
 .dark {
@@ -100,19 +138,6 @@
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.553 0.013 58.071);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.216 0.006 56.043);
-  --sidebar-foreground: oklch(0.985 0.001 106.423);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0.001 106.423);
-  --sidebar-accent: oklch(0.268 0.007 34.298);
-  --sidebar-accent-foreground: oklch(0.985 0.001 106.423);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.553 0.013 58.071);
 }
 
 @layer base {
@@ -121,5 +146,257 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  /* Visible keyboard focus everywhere (WCAG 2.4.7 / 2.4.11). */
+  :where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
+    outline: 3px solid var(--focus-ring, oklch(0.216 0.006 56.043));
+    outline-offset: 2px;
+  }
+  /* Anchor jumps (table of contents, skip link) land below the sticky header. */
+  html {
+    scroll-padding-top: 5rem;
+  }
+  :where(a, button, summary, label, input, select, textarea) {
+    touch-action: manipulation;
+  }
+  body {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/*
+ * Article body. The typography plugin reads these variables; the rules below
+ * only adjust what the variables cannot (condensed headings, link underline,
+ * screen-radius images, spec tables).
+ *
+ * Deliberately outside any @layer: the plugin's .prose rules sit in the
+ * utilities layer, which beats every components-layer rule whatever its
+ * specificity, so inside a layer none of this applied.
+ */
+.prose-blog {
+  --tw-prose-body: var(--color-graphite);
+  --tw-prose-headings: var(--color-graphite);
+  --tw-prose-lead: var(--color-steel);
+  --tw-prose-links: var(--color-graphite);
+  --tw-prose-bold: var(--color-graphite);
+  --tw-prose-counters: var(--color-steel);
+  --tw-prose-bullets: var(--color-control);
+  --tw-prose-hr: var(--color-hairline);
+  --tw-prose-quotes: var(--color-graphite);
+  --tw-prose-quote-borders: var(--color-graphite);
+  --tw-prose-captions: var(--color-steel);
+  --tw-prose-code: var(--color-graphite);
+  --tw-prose-pre-code: #e9edf1;
+  --tw-prose-pre-bg: var(--color-graphite);
+  --tw-prose-th-borders: var(--color-control);
+  --tw-prose-td-borders: var(--color-hairline);
+}
+.prose-blog :where(h2, h3, h4):not(:where([class~='not-prose'] *)) {
+  font-stretch: 72%;
+  font-weight: 750;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+}
+.prose-blog :where(h2):not(:where([class~='not-prose'] *)) {
+  font-size: 1.85em;
+  line-height: 1.1;
+}
+.prose-blog :where(a):not(:where([class~='not-prose'] *)) {
+  font-weight: 600;
+  text-decoration-color: var(--color-badge);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.prose-blog :where(a):not(:where([class~='not-prose'] *)):hover {
+  text-decoration-color: currentColor;
+}
+.prose-blog :where(img):not(:where([class~='not-prose'] *)) {
+  border-radius: var(--radius-screen-sm);
+}
+.prose-blog :where(table):not(:where([class~='not-prose'] *)) {
+  font-variant-numeric: tabular-nums;
+}
+.prose-blog :where(thead th):not(:where([class~='not-prose'] *)) {
+  background: var(--color-glass);
+  padding-inline: 0.75em;
+}
+.prose-blog :where(code):not(:where(pre *, [class~='not-prose'] *)) {
+  background: var(--color-glass);
+  border-radius: 0.375rem;
+  padding: 0.15em 0.35em;
+  font-weight: 500;
+}
+.prose-blog :where(code):not(:where(pre *, [class~='not-prose'] *))::before,
+.prose-blog :where(code):not(:where(pre *, [class~='not-prose'] *))::after {
+  content: none;
+}
+.prose-blog :where(blockquote):not(:where([class~='not-prose'] *)) {
+  border-inline-start-width: 3px;
+  font-style: normal;
+}
+/* Highlighter: an inverted block, like a selection on a screen. */
+.prose-blog :where(mark):not(:where([class~='not-prose'] *)) {
+  background: var(--color-graphite);
+  color: var(--color-paper);
+  padding-inline: 0.2em;
+  box-decoration-break: clone;
+}
+/* Code blocks stay dark-on-light-text in both themes. */
+[data-theme='dark'] .prose-blog {
+  --tw-prose-pre-bg: var(--color-glass);
+  --tw-prose-pre-code: var(--color-graphite);
+}
+
+/*
+ * Article reading progress: a 2px bar under the sticky header, driven by the
+ * scroll position in CSS alone (no JavaScript). Hidden where scroll-driven
+ * animations are unsupported, and for readers who prefer reduced motion.
+ */
+.reading-progress {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .reading-progress {
+      display: block;
+      transform-origin: 0 50%;
+      animation: reading-progress linear both;
+      animation-timeline: scroll(root block);
+    }
+  }
+}
+
+/*
+ * Homepage teardown (src/components/PhoneTeardown.tsx): a line drawing in
+ * the theme's colours. Layers move apart by `--i × --td-gap`; changing the gap
+ * on the figure animates explode/assemble.
+ */
+@layer components {
+  .td-figure {
+    --td-gap: 54px;
+    --td-shift: 0px;
+    --td-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .td-figure[data-exploded='false'] {
+    --td-gap: 6px;
+    --td-shift: 144px;
+  }
+  .td-figure svg * {
+    vector-effect: non-scaling-stroke;
+  }
+  .td-stack {
+    transform: translateY(var(--td-shift));
+    transition: transform 700ms var(--td-ease);
+  }
+  .td-layer,
+  .td-pin {
+    cursor: pointer;
+    transform: translateY(calc(var(--i) * var(--td-gap)));
+    transition:
+      transform 700ms var(--td-ease) calc(var(--i) * 40ms),
+      opacity 200ms ease;
+  }
+  .td-figure[data-exploded='false'] .td-pin {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .td-face,
+  .td-side,
+  .td-soft {
+    stroke: var(--color-graphite);
+    stroke-width: 1.25;
+    stroke-linejoin: round;
+    transition:
+      fill 200ms ease,
+      stroke 200ms ease;
+  }
+  .td-face {
+    fill: var(--color-paper);
+  }
+  .td-side,
+  .td-soft {
+    fill: var(--color-glass);
+  }
+  .td-line,
+  .td-coil {
+    fill: none;
+    stroke: var(--color-steel);
+    stroke-width: 1;
+    stroke-linecap: round;
+  }
+  .td-coil {
+    stroke-width: 1.5;
+  }
+  .td-ink {
+    fill: #050506;
+  }
+  .td-chip {
+    fill: var(--color-graphite);
+  }
+  .td-label {
+    fill: var(--color-steel);
+    font-size: 9px;
+    font-weight: 700;
+  }
+  .td-layer:hover :is(.td-face, .td-side) {
+    stroke-width: 2;
+  }
+  .td-layer[data-active] .td-face {
+    fill: color-mix(in oklab, var(--color-badge) 12%, var(--color-paper));
+  }
+  .td-layer[data-active] :is(.td-face, .td-side),
+  .td-layer[data-active] .td-coil {
+    stroke: var(--color-badge);
+    stroke-width: 2;
+  }
+  .td-pin circle {
+    fill: var(--color-graphite);
+  }
+  .td-pin text {
+    fill: var(--color-paper);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .td-pin[data-active] circle {
+    fill: var(--color-badge);
+  }
+  .td-pin .td-pulse {
+    fill: none;
+    stroke: var(--color-badge);
+    stroke-width: 2;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: td-pulse 1.8s ease-out infinite;
+  }
+}
+
+@keyframes td-pulse {
+  from {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+@keyframes reading-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

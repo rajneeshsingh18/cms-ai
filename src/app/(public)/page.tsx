@@ -1,88 +1,185 @@
-import { prisma } from '@/lib/prisma';
-import PostCard from '@/components/PostCard';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import JsonLd from '@/components/JsonLd';
+import LaptopCard from '@/components/LaptopCard';
 import PaginationControls from '@/components/PaginationControls';
-import TagsCloud from '@/components/TagsCloud';
-
-const POSTS_PER_PAGE = 6;
+import PhoneCard from '@/components/PhoneCard';
+import PhoneTeardown from '@/components/PhoneTeardownLoader';
+import PostCard from '@/components/PostCard';
+import { pageHref } from '@/components/PostIndex';
+import SearchForm from '@/components/SearchForm';
+import TopicChips, { popularTags } from '@/components/TopicChips';
+import { getLatestLaptops } from '@/lib/laptops/data';
+import { getLatestPhones } from '@/lib/phones/data';
+import { getPublishedPostsPage, getTagsWithCounts } from '@/lib/posts';
+import { buildOpenGraph, organizationJsonLd, websiteJsonLd } from '@/lib/seo';
+import { siteConfig } from '@/lib/site';
 
 /**
- * Fetches a paginated list of PUBLISHED posts and the total post count.
+ * Home page: statically generated, regenerated at most hourly (ISR) and
+ * immediately after an admin edit (tag revalidation).
+ *
+ * Layout (docs/DESIGN_SYSTEM.md): the newest story opens the page as the
+ * hero, the next two get images, the rest are compact rows, then the latest
+ * phones, the latest laptops (ADR-021), the teardown and topics.
+ * Pagination continues at /page/2; the old `/?page=N` URLs redirect there.
  */
-async function getPaginatedPublishedPosts(page: number = 1) {
-  const skip = (page - 1) * POSTS_PER_PAGE;
-  const take = POSTS_PER_PAGE;
+export const revalidate = 3600;
 
-  const [posts, totalPosts] = await Promise.all([
-    prisma.post.findMany({
-      where: { published: true },
-      include: { tags: true },
-      orderBy: { createdAt: 'desc' },
-      skip,
-      take,
-    }),
-    prisma.post.count({ where: { published: true } }),
+export const metadata: Metadata = {
+  title: { absolute: `${siteConfig.name}: smartphone reviews and mobile tech news` },
+  alternates: { canonical: '/' },
+  openGraph: buildOpenGraph({ url: '/' }),
+};
+
+export default async function HomePage(): Promise<React.JSX.Element> {
+  const [data, tags, phones, laptops] = await Promise.all([
+    getPublishedPostsPage(1),
+    getTagsWithCounts(),
+    getLatestPhones(4),
+    getLatestLaptops(4),
   ]);
-
-  return { posts, totalPosts };
-}
-
-export default async function HomePage({
-  searchParams,
-}: {
-  searchParams: { [key:string]: string | string[] | undefined };
-}) {
-  const page = Number(searchParams['page']) || 1;
-  const { posts, totalPosts } = await getPaginatedPublishedPosts(page);
-
-  const hasNextPage = page * POSTS_PER_PAGE < totalPosts;
-  const hasPrevPage = page > 1;
+  const [lead, ...rest] = data.posts;
+  const featured = rest.slice(0, 2);
+  const more = rest.slice(2);
 
   return (
-    <main className="bg-amber-50 min-h-screen">
-      <div className="container mx-auto px-4 py-12 md:py-16">
-        <header className="text-center mb-16 md:mb-20">
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold font-serif tracking-tighter text-foreground"
-              style={{ textShadow: '2px 2px 2px rgba(0,0,0,1)' }}>
-            Welcome to My Blog
-          </h1>
-          <p className="mt-6 text-lg md:text-xl text-foreground/80 font-mono max-w-2xl mx-auto leading-relaxed">
-            Thoughts, stories, and ideas from the tech world—explored and shared.
-          </p>
-        </header>
+    <div className="page-container pb-16">
+      <JsonLd data={[websiteJsonLd(), organizationJsonLd()]} />
 
-        {posts.length > 0 ? (
-          <section className="grid gap-x-8 gap-y-12 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-            {posts.map((post) => (
-              <PostCard 
-                key={post.id} 
-                post={post} 
+      <div className="flex flex-col gap-4 border-b border-hairline py-6 md:flex-row md:items-center md:justify-between md:gap-10">
+        <h1 className="text-lg font-semibold text-graphite md:text-xl">Smartphone reviews and mobile tech news</h1>
+        <SearchForm id="home-search" className="md:max-w-md" />
+      </div>
+
+      {lead ? (
+        <>
+          <section aria-label="Latest story" className="py-8 md:py-14">
+            <PostCard post={lead} variant="lead" priority />
+          </section>
+
+          {rest.length > 0 ? (
+            <section aria-labelledby="more-heading" className="border-t border-hairline py-10 md:py-14">
+              <h2 id="more-heading" className="font-condensed text-4xl font-extrabold tracking-tight">
+                More stories
+              </h2>
+              <div className="mt-8 grid gap-x-10 gap-y-12 lg:grid-cols-12">
+                <div className="grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:col-span-8">
+                  {featured.map((post) => (
+                    <PostCard
+                      key={post.id}
+                      post={post}
+                      headingLevel="h3"
+                      sizes="(min-width: 1216px) 360px, (min-width: 640px) 50vw, 100vw"
+                    />
+                  ))}
+                </div>
+                {more.length > 0 ? (
+                  <div className="divide-y divide-hairline border-t border-hairline lg:col-span-4 lg:border-t-0 lg:border-l lg:pl-8 [&>article:first-child]:lg:pt-0">
+                    {more.map((post) => (
+                      <PostCard key={post.id} post={post} variant="compact" headingLevel="h3" />
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            </section>
+          ) : null}
+        </>
+      ) : (
+        <section className="py-20">
+          <h2 className="font-condensed text-4xl font-extrabold">No stories yet</h2>
+          <p className="mt-3 max-w-md text-lg text-steel">
+            The first review is on its way. Follow the <Link href="/feed.xml">RSS feed</Link> to get it as soon as it is
+            published.
+          </p>
+        </section>
+      )}
+
+      {/* Phone and laptop cards are not <article>s: the six stories stay the page's only articles. */}
+      {phones.length > 0 ? (
+        <section aria-labelledby="phones-heading" className="border-t border-hairline py-10 md:py-14">
+          <div className="flex flex-wrap items-baseline justify-between gap-4">
+            <h2 id="phones-heading" className="font-condensed text-4xl font-extrabold tracking-tight">
+              Latest phones
+            </h2>
+            <Link href="/phones" className="font-semibold underline decoration-badge decoration-2 underline-offset-4">
+              All phones
+            </Link>
+          </div>
+          <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-4">
+            {phones.map((phone) => (
+              <PhoneCard
+                key={phone.id}
+                phone={phone}
+                sizes="(min-width: 1216px) 280px, (min-width: 1024px) 24vw, 48vw"
               />
             ))}
-          </section>
-        ) : (
-          <section className="text-center py-16 space-y-4 bg-white backdrop-blur-sm rounded-xl border-2 border-foreground">
-            <h2 className="text-2xl md:text-3xl font-semibold font-serif text-foreground">
-              No posts yet
+          </div>
+        </section>
+      ) : null}
+
+      {laptops.length > 0 ? (
+        <section aria-labelledby="laptops-heading" className="border-t border-hairline py-10 md:py-14">
+          <div className="flex flex-wrap items-baseline justify-between gap-4">
+            <h2 id="laptops-heading" className="font-condensed text-4xl font-extrabold tracking-tight">
+              Latest laptops
             </h2>
-            <p className="mt-2 text-foreground/80 font-mono max-w-md mx-auto">
-              Come back soon—we're cooking up something interesting.
-            </p>
-          </section>
-        )}
+            <Link href="/laptops" className="font-semibold underline decoration-badge decoration-2 underline-offset-4">
+              All laptops
+            </Link>
+          </div>
+          <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-4">
+            {laptops.map((laptop) => (
+              <LaptopCard
+                key={laptop.id}
+                laptop={laptop}
+                sizes="(min-width: 1216px) 280px, (min-width: 1024px) 24vw, 48vw"
+              />
+            ))}
+          </div>
+        </section>
+      ) : null}
 
-        {/* --- 2. Add the TagsCloud component here --- */}
-        <TagsCloud />
-
-        {/* Pagination controls with retro styling */}
-        <div className="mt-16">
-          <PaginationControls
-            currentPage={page}
-            hasNextPage={hasNextPage}
-            hasPrevPage={hasPrevPage}
-            basePath="/"
-          />
+      <section
+        aria-labelledby="teardown-heading"
+        className="blueprint -mx-4 my-4 border-y border-hairline bg-glass px-4 py-10 sm:mx-0 sm:rounded-screen sm:border sm:px-8 md:py-14 lg:px-12"
+      >
+        <div className="max-w-2xl">
+          <p className="flex items-center gap-2 text-sm font-semibold text-steel">
+            <span aria-hidden="true" className="size-2 rounded-full bg-badge" />
+            Interactive teardown
+          </p>
+          <h2
+            id="teardown-heading"
+            className="mt-2 font-condensed text-[clamp(2.25rem,5vw,3.5rem)] leading-[0.98] font-extrabold tracking-tight text-balance"
+          >
+            What’s inside a smartphone
+          </h2>
+          <p className="mt-3 text-lg text-steel">
+            Pick a part to see what it does and what to check before you buy. Drawn from a typical 2026 phone, not one
+            model.
+          </p>
         </div>
-      </div>
-    </main>
+        <div className="mt-8 md:mt-10">
+          <PhoneTeardown />
+        </div>
+      </section>
+
+      {tags.length > 0 ? (
+        <section aria-labelledby="topics-heading" className="border-t border-hairline py-10 md:py-14">
+          <div className="flex flex-wrap items-baseline justify-between gap-4">
+            <h2 id="topics-heading" className="font-condensed text-4xl font-extrabold tracking-tight">
+              Browse by topic
+            </h2>
+            <Link href="/topic" className="font-semibold underline decoration-badge decoration-2 underline-offset-4">
+              All {tags.length} topics
+            </Link>
+          </div>
+          <TopicChips tags={popularTags(tags, 12)} className="mt-6" />
+        </section>
+      ) : null}
+
+      <PaginationControls currentPage={1} totalPages={data.totalPages} hrefFor={pageHref} />
+    </div>
   );
 }

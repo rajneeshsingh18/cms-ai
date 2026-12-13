@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { generateAffiliateContentAction } from '@/app/(admin)/posts/edit/[id]/actions';
+import { generateAffiliateContentAction } from '@/app/(admin)/posts/actions';
 import { type Editor } from '@tiptap/react';
 
 interface AffiliateHelperProps {

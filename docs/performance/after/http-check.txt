@@ -1,0 +1,29 @@
+/ status=200 ms=21.8 html_bytes=65162 gzip_bytes=8668 cache-control="s-maxage=3600, stale-while-revalidate=86400" location=""
+/blog/what-actually-moves-lcp-on-mobile status=200 ms=13.2 html_bytes=63292 gzip_bytes=10825 cache-control="s-maxage=3600, stale-while-revalidate=86400" location=""
+/tags/react status=200 ms=11.5 html_bytes=52237 gzip_bytes=6301 cache-control="s-maxage=3600, stale-while-revalidate=86400" location=""
+/topic status=200 ms=10.0 html_bytes=22471 gzip_bytes=3803 cache-control="s-maxage=3600, stale-while-revalidate=86400" location=""
+/page/2 status=200 ms=12.4 html_bytes=55161 gzip_bytes=7191 cache-control="s-maxage=3600, stale-while-revalidate=86400" location=""
+/feed.xml status=200 ms=9.6 html_bytes=134616 gzip_bytes=6897 cache-control="public, s-maxage=3600, stale-while-revalidate=86400" location=""
+/sitemap.xml status=200 ms=7.2 html_bytes=6593 gzip_bytes=1001 cache-control="public, max-age=0, must-revalidate" location=""
+/robots.txt status=200 ms=3.3 html_bytes=196 gzip_bytes=139 cache-control="public, max-age=0, must-revalidate" location=""
+/blog/does-not-exist status=404 ms=42.1 html_bytes=16517 gzip_bytes=3358 cache-control="s-maxage=3600, stale-while-revalidate=86400" location=""
+/blog/draft-notes-on-streaming-ssr status=404 ms=24.2 html_bytes=16559 gzip_bytes=3370 cache-control="s-maxage=3600, stale-while-revalidate=86400" location=""
+/dashboard status=404 ms=68.2 html_bytes=19038 gzip_bytes=3466 cache-control="private, no-cache, no-store, max-age=0, must-revalidate" location=""
+/api/posts status=404 ms=6.6 html_bytes=19038 gzip_bytes=3466 cache-control="private, no-cache, no-store, max-age=0, must-revalidate" location=""
+/?page=2 status=308 location=/page/2?page=2
+
+Security headers on /:
+  content-security-policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; frame-src 'none'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; manifest-src 'self'
+  strict-transport-security: max-age=63072000; includeSubDomains; preload
+  x-content-type-options: nosniff
+  x-frame-options: DENY
+  referrer-policy: strict-origin-when-cross-origin
+  permissions-policy: camera=(), microphone=(), geolocation=(), payment=(), browsing-topics=()
+  cross-origin-opener-policy: same-origin
+  x-powered-by: null
+
+clerk mentions in home HTML: 0
+AIza key pattern in home HTML: false
+<title>: My AI Blog — Thoughts, stories, and ideas from the tech world—explored and shared.
+meta description present: true
+preloaded LCP image: true

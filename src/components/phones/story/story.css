@@ -1,0 +1,244 @@
+/* Hand-written styles for src/components/phones/story (imported by src/app/globals.css). Keep rules inside @layer components. */
+@layer components {
+  /*
+   * The spec story (ADR-018) has two layouts, both fixed before first paint
+   * (CLS 0), never by script:
+   * - Story mode, when scripts run (<html data-js>, set by the theme script)
+   *   and motion is allowed: tall chapters beside (wide screens) or under
+   *   (phones) a sticky plate. ../motion/runtime.ts scrubs the plate between
+   *   chapter poses and checks --story-mode before it animates anything.
+   * - Static mode otherwise: a plain story, the phone shown front and back.
+   *   On wide screens the plate still stays in view beside the chapters.
+   * Elements styled here carry no Tailwind utilities for the same properties:
+   * utilities would win over this layer.
+   */
+  .story {
+    /*
+     * Where the plate sticks: the 4rem header plus the page's sticky section
+     * nav (SectionNav: 2.75rem links and a 1px border). A page with a
+     * different nav can set --phone-nav-offset.
+     */
+    --story-top: var(--phone-nav-offset, 6.8125rem);
+  }
+
+  .story-plate {
+    position: relative;
+    margin-block-end: 2rem;
+  }
+
+  .story-stage {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: clamp(15rem, 50svh, 21rem);
+    overflow: hidden;
+  }
+
+  /* 320 × 480 drawing units (./geometry.ts); GSAP transforms this box. */
+  .story-device {
+    position: relative;
+    flex: none;
+    height: 100%;
+    max-width: 100%;
+    aspect-ratio: 2 / 3;
+  }
+
+  /* The phone, 200 × 400 units at (60, 20). */
+  .story-face {
+    position: absolute;
+    left: 18.75%;
+    top: 4.1667%;
+    width: 62.5%;
+    height: 83.3333%;
+  }
+
+  /* An uploaded photo may show both sides side by side, so it gets the box's full width. */
+  .story-face[data-story-face='photo'] {
+    left: 0;
+    width: 100%;
+  }
+
+  /* Static mode: both sides at once, fanned. */
+  .story-face[data-story-face='back'] {
+    transform: translate(-21%, 2%) rotate(-7deg) scale(0.84);
+  }
+
+  .story-face[data-story-face='front'] {
+    transform: translate(21%, -1%) rotate(5deg) scale(0.84);
+  }
+
+  .story-marks {
+    display: none;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .story-tick,
+  .story-rail-fill {
+    display: none;
+  }
+
+  /* Overlay strokes: white over a dark halo, legible on any body colour. */
+  .story-halo {
+    fill: none;
+    stroke: rgb(0 0 0 / 0.38);
+    stroke-width: 7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .story-line {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .story-cell {
+    fill: #fff;
+    fill-opacity: 0.85;
+  }
+
+  .story-pill {
+    fill: var(--color-paper);
+    stroke: var(--color-hairline);
+    stroke-width: 1.5;
+  }
+
+  .story-label {
+    fill: var(--color-graphite);
+    font-size: 24px;
+    font-weight: 800;
+    font-stretch: 72%;
+  }
+
+  /* Dimension lines sit on the stage, outside the phone. */
+  .story-dim {
+    fill: none;
+    stroke: var(--color-steel);
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  .story-dim-label {
+    fill: var(--color-graphite);
+    font-size: 17px;
+    font-weight: 700;
+    font-stretch: 72%;
+  }
+
+  @media (width >= 64rem) {
+    .story-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: start;
+      column-gap: 3.5rem;
+    }
+
+    /* A grid item shorter than its row, so it can stick while the chapters pass. */
+    .story-plate {
+      grid-column: 2;
+      grid-row: 1;
+      position: sticky;
+      /* 8rem by default, level with the page's sticky section headings (lg:top-32). */
+      top: calc(var(--story-top) + 1.1875rem);
+      margin-block-end: 0;
+    }
+
+    .story-track {
+      grid-column: 1;
+      grid-row: 1;
+    }
+
+    .story-stage {
+      height: min(38rem, calc(100svh - var(--story-top) - 2.5rem));
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :where([data-js]) .story {
+      --story-mode: 1;
+    }
+
+    /* One phone, centred; the script turns it from chapter to chapter. */
+    :where([data-js]) .story-face[data-story-face] {
+      transform: none;
+    }
+
+    :where([data-js]) .story-face[data-story-face='back'] {
+      opacity: 0;
+    }
+
+    :where([data-js]) .story-marks {
+      display: block;
+    }
+
+    :where([data-js]) .story-mark {
+      opacity: 0;
+    }
+
+    :where([data-js]) .story-tick {
+      display: block;
+      opacity: 0;
+    }
+
+    :where([data-js]) .story-rail-fill {
+      display: block;
+      transform: scaleY(0);
+    }
+  }
+
+  /* Phones in story mode: a short plate stays on top while the chapters scroll under it (not on short, landscape screens). */
+  @media (prefers-reduced-motion: no-preference) and (width < 64rem) and (height >= 36rem) {
+    :where([data-js]) .story-plate {
+      position: sticky;
+      top: var(--story-top);
+      z-index: 1;
+      padding-block: 0.5rem;
+      background-color: var(--color-paper);
+    }
+
+    /* Covers a gap above the plate if the page's nav is shorter than --story-top assumes. */
+    :where([data-js]) .story-plate::before {
+      content: '';
+      position: absolute;
+      inset-inline: 0;
+      bottom: 100%;
+      height: 1.5rem;
+      background-color: inherit;
+    }
+
+    :where([data-js]) .story-stage {
+      height: clamp(8.5rem, 22svh, 11rem);
+    }
+
+    /* On this short plate the overlay's labels would be a few pixels tall; the chapter text says the same. */
+    :where([data-js]) .story-pill,
+    :where([data-js]) .story-label,
+    :where([data-js]) .story-dim-label {
+      display: none;
+    }
+  }
+
+  /* Wide screens in story mode: each chapter holds the stage for most of a viewport. */
+  @media (prefers-reduced-motion: no-preference) and (width >= 64rem) {
+    :where([data-js]) .story-chapter {
+      min-height: 68svh;
+    }
+  }
+
+  @media print {
+    .story-plate {
+      display: none;
+    }
+
+    .story [data-story-stat] {
+      opacity: 1 !important;
+    }
+  }
+}

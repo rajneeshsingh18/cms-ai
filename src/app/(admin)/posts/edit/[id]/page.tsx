@@ -1,37 +1,25 @@
-import { prisma } from '@/lib/prisma';
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { requireAdminPage } from '@/lib/auth';
+import { prisma } from '@/lib/prisma';
+import { postIdSchema } from '@/lib/validation';
 import EditPostForm from './EditPostForm';
 
+export const metadata: Metadata = { title: 'Edit post' };
+
 interface EditPostPageProps {
-  params: {
-    id: string;
-  };
+  // Next.js 15: params is a Promise. The old synchronous type failed `next build`.
+  params: Promise<{ id: string }>;
 }
 
-async function getPost(id: string) {
-  const post = await prisma.post.findUnique({
-    where: { id },
-    include: {
-      tags: true,
-    },
-  });
-  return post;
-}
+export default async function EditPostPage({ params }: EditPostPageProps): Promise<React.JSX.Element> {
+  await requireAdminPage();
+  const { id } = await params;
+  // Reject non-UUIDs before they reach Postgres (which would throw on the uuid cast).
+  if (!postIdSchema.safeParse(id).success) notFound();
 
-export default async function EditPostPage({ params }: EditPostPageProps) {
-  // First, validate that params.id exists
-  if (!params.id) {
-    return notFound();
-  }
+  const post = await prisma.post.findUnique({ where: { id }, include: { tags: true } });
+  if (!post) notFound();
 
-  // Then, fetch the post
-  const post = await getPost(params.id);
-
-  // If no post is found for the ID, render the 404 page
-  if (!post) {
-    notFound();
-  }
-
-  // Pass the fully fetched post data to the client component
   return <EditPostForm post={post} />;
 }

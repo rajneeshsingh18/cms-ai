@@ -1,14 +1,18 @@
 "use client"
 
-import { useTheme } from "next-themes"
-import { Toaster as Sonner, ToasterProps } from "sonner"
+import { Toaster as Sonner, type ToasterProps } from "sonner"
 
-const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme()
-
+/**
+ * Toast container for the admin area.
+ *
+ * The app has a single light theme, so the `next-themes` dependency the
+ * shadcn template pulls in was dropped; pass `theme` explicitly if a dark
+ * mode is added later.
+ */
+const Toaster = ({ ...props }: ToasterProps): React.JSX.Element => {
   return (
     <Sonner
-      theme={theme as ToasterProps["theme"]}
+      theme="light"
       className="toaster group"
       style={
         {

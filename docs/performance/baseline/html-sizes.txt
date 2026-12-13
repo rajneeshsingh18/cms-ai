@@ -1,0 +1,4 @@
+/ status=200 html_bytes=88399 gzip_bytes=10592 cache-control="private, no-cache, no-store, max-age=0, must-revalidate"
+/blog/what-actually-moves-lcp-on-mobile status=200 html_bytes=34283 gzip_bytes=6162 cache-control="s-maxage=31536000"
+/tags/react status=200 html_bytes=82248 gzip_bytes=8781 cache-control="private, no-cache, no-store, max-age=0, must-revalidate"
+/topic status=200 html_bytes=23278 gzip_bytes=4119 cache-control="s-maxage=31536000"

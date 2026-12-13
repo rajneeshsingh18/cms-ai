@@ -1,61 +1,38 @@
-import { prisma } from '@/lib/prisma';
-import { notFound } from 'next/navigation';
-import PostList from '@/components/PostList';
+import type { Metadata } from 'next';
 import Link from 'next/link';
+import PostList from '@/components/PostList';
 import { Badge } from '@/components/ui/badge';
+import { requireAdminPage } from '@/lib/auth';
+import { safeDecode } from '@/lib/content';
+import { prisma } from '@/lib/prisma';
+
+export const metadata: Metadata = { title: 'Posts by tag' };
 
 interface FilteredPostsPageProps {
-  params: {
-    tagName: string;
-  };
+  params: Promise<{ tagName: string }>;
 }
 
-/**
- * Fetches all posts that are associated with a specific tag name.
- */
-async function getPostsByTag(tagName: string) {
+export default async function FilteredPostsPage({ params }: FilteredPostsPageProps): Promise<React.JSX.Element> {
+  await requireAdminPage();
+  const tagName = safeDecode((await params).tagName);
   const posts = await prisma.post.findMany({
-    where: {
-      tags: {
-        some: { // 'some' finds posts where at least one tag matches the condition
-          name: decodeURIComponent(tagName), // Decode the URL-encoded tag name
-        },
-      },
-    },
-    include: {
-      tags: true,
-    },
-    orderBy: {
-      createdAt: 'desc',
-    },
+    where: { tags: { some: { name: tagName } } },
+    orderBy: { createdAt: 'desc' },
+    take: 200,
+    select: { id: true, title: true, published: true, createdAt: true, tags: { select: { id: true, name: true } } },
   });
-
-  if (!posts) {
-    notFound();
-  }
-
-  return posts;
-}
-
-export default async function FilteredPostsPage({ params }: FilteredPostsPageProps) {
-  const tagName = decodeURIComponent(params.tagName);
-  const posts = await getPostsByTag(tagName);
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-6">
+      <div className="mb-6 flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">
-            Posts Tagged With:
-          </h1>
-          <Badge className="text-lg mt-2">{tagName}</Badge>
+          <h1 className="text-3xl font-bold tracking-tight">Posts Tagged With:</h1>
+          <Badge className="mt-2 text-lg">{tagName}</Badge>
         </div>
         <Link href="/posts" className="text-sm hover:underline">
           &larr; Back to all posts
         </Link>
       </div>
-      
-      {/* We reuse the same PostList component to display the filtered results! */}
       <PostList posts={posts} />
     </div>
   );

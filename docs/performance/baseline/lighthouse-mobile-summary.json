@@ -1,0 +1,53 @@
+{
+  "/": {
+    "score": 90,
+    "a11y": 96,
+    "seo": 82,
+    "bestPractices": 77,
+    "fcp": 1953.8300999999997,
+    "lcp": 3464.919500000001,
+    "tbt": 65.50000000000023,
+    "cls": 0,
+    "si": 1953.8300999999997,
+    "ttfb": 9,
+    "totalKB": 895.3037109375,
+    "scriptKB": 530.498046875,
+    "imageKB": 260.37890625,
+    "fontKB": 47.421875,
+    "requests": 38
+  },
+  "/blog/what-actually-moves-lcp-on-mobile": {
+    "score": 91,
+    "a11y": 100,
+    "seo": 100,
+    "bestPractices": 77,
+    "fcp": 2017.8914499999998,
+    "lcp": 3217.0894500000004,
+    "tbt": 35,
+    "cls": 0,
+    "si": 2017.8914499999998,
+    "ttfb": 3,
+    "totalKB": 3711.2431640625,
+    "scriptKB": 486.888671875,
+    "imageKB": 3142.0888671875,
+    "fontKB": 47.421875,
+    "requests": 32
+  },
+  "/tags/react": {
+    "score": 91,
+    "a11y": 96,
+    "seo": 82,
+    "bestPractices": 77,
+    "fcp": 1924.8825,
+    "lcp": 3240.90355,
+    "tbt": 65,
+    "cls": 0,
+    "si": 1924.8825,
+    "ttfb": 9,
+    "totalKB": 807.6259765625,
+    "scriptKB": 529.05078125,
+    "imageKB": 175.19140625,
+    "fontKB": 47.421875,
+    "requests": 38
+  }
+}

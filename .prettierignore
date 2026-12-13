@@ -1,0 +1,17 @@
+.next
+.next-*
+node_modules
+package-lock.json
+perf-results
+playwright-report
+test-results
+coverage
+docs/performance/**/*.json
+src/components/ui
+# Work in progress by the author, not yet part of the app; left exactly as written.
+src/components/background-gradient-animation.tsx
+.vscode
+# Third-party agent skills installed with `npx skills add`; kept as published.
+.claude/skills
+.agents
+skills-lock.json

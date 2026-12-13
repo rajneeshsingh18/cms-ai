@@ -1,94 +1,88 @@
 'use server';
 
+import { getAdminSession } from '@/lib/auth';
+import { logger } from '@/lib/logger';
 import { prisma } from '@/lib/prisma';
-import { revalidatePath } from 'next/cache';
+import { revalidateAdminViews, revalidatePublicContent } from '@/lib/revalidate';
+import { tagNameSchema } from '@/lib/validation';
 
 /**
- * Creates a new tag in the database.
- * @param formData Contains the 'name' of the new tag.
- * @returns An object with a 'success' or 'error' message.
+ * Tag management Server Actions. Like the post actions these had no
+ * authorisation, and they revalidated `/dashboard/tags`, a path that does not
+ * exist, so the tag table and public tag pages went stale after every change.
  */
-export async function createTagAction(formData: FormData) {
-  const name = formData.get('name') as string;
 
-  if (!name) {
-    return { error: 'Tag name is required.' };
-  }
-
-  try {
-    const existingTag = await prisma.tag.findUnique({ where: { name } });
-    if (existingTag) {
-      return { error: `A tag named "${name}" already exists.` };
-    }
-
-    await prisma.tag.create({
-      data: { name },
-    });
-    
-    revalidatePath('/dashboard/tags');
-    return { success: `Tag "${name}" created successfully.` };
-  } catch (error) {
-    return { error: 'Failed to create tag.' };
-  }
+interface TagActionResult {
+  success?: string;
+  error?: string;
 }
 
-/**
- * Updates an existing tag's name.
- * @param formData Contains the 'tagId' and the 'name' for the update.
- * @returns An object with a 'success' or 'error' message.
- */
-export async function updateTagAction(formData: FormData) {
-  const id = formData.get('tagId') as string;
-  const newName = formData.get('name') as string;
+const NOT_AUTHORISED: TagActionResult = { error: 'Not authorised. Please sign in again.' };
 
-  if (!id || !newName) {
-    return { error: 'Missing required fields.' };
-  }
+/** Tag ids are UUIDs; anything else is rejected before it reaches Postgres. */
+function readId(formData: FormData): string | null {
+  const id = formData.get('tagId');
+  return typeof id === 'string' && /^[0-9a-f-]{36}$/i.test(id) ? id : null;
+}
+
+function refresh(): void {
+  revalidateAdminViews();
+  // Tag names appear on cards, articles, tag pages and the sitemap.
+  revalidatePublicContent();
+}
+
+export async function createTagAction(formData: FormData): Promise<TagActionResult> {
+  const session = await getAdminSession();
+  if (!session) return NOT_AUTHORISED;
+  const name = tagNameSchema.safeParse(formData.get('name'));
+  if (!name.success) return { error: name.error.issues[0]?.message ?? 'Invalid tag name.' };
 
   try {
-    const existingTagWithNewName = await prisma.tag.findUnique({
-      where: { name: newName },
-    });
-
-    if (existingTagWithNewName && existingTagWithNewName.id !== id) {
-      return { error: `A tag named "${newName}" already exists.` };
-    }
-
-    const updatedTag = await prisma.tag.update({
-      where: { id },
-      data: { name: newName },
-    });
-
-    revalidatePath('/dashboard/tags');
-    return { success: `Tag renamed to "${updatedTag.name}".` };
+    const existing = await prisma.tag.findUnique({ where: { name: name.data } });
+    if (existing) return { error: `A tag named "${name.data}" already exists.` };
+    await prisma.tag.create({ data: { name: name.data } });
   } catch (error) {
+    logger.error('tag.create_failed', { error, userId: session.userId });
+    return { error: 'Failed to create tag.' };
+  }
+  refresh();
+  return { success: `Tag "${name.data}" created successfully.` };
+}
+
+export async function updateTagAction(formData: FormData): Promise<TagActionResult> {
+  const session = await getAdminSession();
+  if (!session) return NOT_AUTHORISED;
+  const id = readId(formData);
+  const name = tagNameSchema.safeParse(formData.get('name'));
+  if (!id || !name.success) return { error: 'Missing or invalid fields.' };
+
+  try {
+    const clash = await prisma.tag.findUnique({ where: { name: name.data } });
+    if (clash && clash.id !== id) return { error: `A tag named "${name.data}" already exists.` };
+    const updated = await prisma.tag.update({ where: { id }, data: { name: name.data } });
+    refresh();
+    return { success: `Tag renamed to "${updated.name}".` };
+  } catch (error) {
+    logger.error('tag.update_failed', { error, tagId: id, userId: session.userId });
     return { error: 'Failed to update tag.' };
   }
 }
 
-/**
- * Deletes a tag from the database.
- * @param formData Contains the 'tagId' of the tag to delete.
- * @returns An object with a 'success' or 'error' message.
- */
-export async function deleteTagAction(formData: FormData) {
-  const id = formData.get('tagId') as string;
-
-  if (!id) {
-    return { error: 'Tag ID is required.' };
-  }
+export async function deleteTagAction(formData: FormData): Promise<TagActionResult> {
+  const session = await getAdminSession();
+  if (!session) return NOT_AUTHORISED;
+  const id = readId(formData);
+  if (!id) return { error: 'Tag ID is required.' };
 
   try {
     const tag = await prisma.tag.findUnique({ where: { id } });
-    if (!tag) {
-      return { error: 'Tag not found.' };
-    }
-
+    if (!tag) return { error: 'Tag not found.' };
+    // Implicit many-to-many: Prisma removes the join rows, posts are untouched.
     await prisma.tag.delete({ where: { id } });
-
-    revalidatePath('/dashboard/tags');
+    refresh();
     return { success: `Tag "${tag.name}" has been deleted.` };
   } catch (error) {
+    logger.error('tag.delete_failed', { error, tagId: id, userId: session.userId });
     return { error: 'Failed to delete tag.' };
   }
 }

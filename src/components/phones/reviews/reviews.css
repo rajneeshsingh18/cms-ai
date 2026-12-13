@@ -1,0 +1,52 @@
+/* Hand-written styles for src/components/phones/reviews (imported by src/app/globals.css). Keep rules inside @layer components. */
+
+@layer components {
+  /*
+   * Star rating input (ReviewForm.tsx). Each star is a visually hidden radio
+   * plus its label inside a .rr-star; every star up to the checked one is
+   * filled. Pure CSS (:has), so it is right before the form hydrates and
+   * without JavaScript. Filled versus outlined is a change of shape, not only
+   * of colour, and the selected word is written out beside the stars.
+   */
+  .rr-star-icon {
+    fill: transparent;
+    stroke: var(--color-control);
+    transition:
+      fill 120ms ease,
+      stroke 120ms ease;
+  }
+
+  .rr-star:has(input:checked) .rr-star-icon,
+  .rr-star:has(~ .rr-star input:checked) .rr-star-icon {
+    fill: var(--color-graphite);
+    stroke: var(--color-graphite);
+  }
+
+  /* Pointer preview: the stars up to the one under the pointer (mouse and pen only, not touch). */
+  @media (hover: hover) {
+    /* The extra .rr-star makes this (0,5,0): above the chosen stars' (0,4,1), below the fills that follow. */
+    .rr-stars:has(.rr-star:hover) .rr-star .rr-star-icon {
+      fill: transparent;
+      stroke: var(--color-control);
+    }
+
+    .rr-stars:has(.rr-star:hover) .rr-star:hover .rr-star-icon,
+    .rr-stars:has(.rr-star:hover) .rr-star:has(~ .rr-star:hover) .rr-star-icon {
+      fill: var(--color-graphite);
+      stroke: var(--color-graphite);
+    }
+  }
+
+  /* Windows high contrast: system colours, so the chosen stars still stand out. */
+  @media (forced-colors: active) {
+    .rr-star-icon {
+      stroke: CanvasText;
+    }
+
+    .rr-star:has(input:checked) .rr-star-icon,
+    .rr-star:has(~ .rr-star input:checked) .rr-star-icon {
+      fill: Highlight;
+      stroke: Highlight;
+    }
+  }
+}

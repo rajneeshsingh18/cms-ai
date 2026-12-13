@@ -1,37 +1,145 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+// Prisma schema. Docs: https://pris.ly/d/prisma-schema
+//
+// Applying changes: this project has no migration history yet (it was
+// developed with `prisma db push`). Every change so far is additive (an index,
+// then the ContactMessage, Phone and PhoneReview tables, then Phone.kind with a
+// default and its indexes), so `npx prisma db push` is safe on an existing database. See PROJECT_DOCUMENTATION.md §Database for
+// moving to `prisma migrate`.
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL") // Defined in .env
+  // Neon: use the pooled ("-pooler") host for the app.
+  url      = env("DATABASE_URL")
 }
 
 generator client {
   provider = "prisma-client-js"
 }
 
-
 model Post {
   id              String   @id @default(uuid())
   title           String
   slug            String   @unique
+  /// Sanitised HTML produced by the Tiptap editor.
   content         String
   imageUrl        String?
   published       Boolean  @default(false)
-  metaDescription String?  // NEW: Add this field for SEO
+  /// SEO description; falls back to the opening text when empty.
+  metaDescription String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
-  tags            Tag[]    @relation
+  tags            Tag[]
+
+  // Every public listing filters on `published` and sorts by `createdAt DESC`;
+  // without this index Postgres scans and sorts the whole table per page.
+  @@index([published, createdAt(sort: Desc)])
 }
 
-// Add this new model for Tags
 model Tag {
   id    String @id @default(uuid())
   name  String @unique
-  
-  // This defines the other side of the many-to-many relation
-  posts Post[] @relation
+  posts Post[]
+}
+
+/// Messages sent through the public contact form (/contact), read in the admin inbox (/messages).
+/// Additive: `npx prisma db push` creates the table without touching Post or Tag.
+model ContactMessage {
+  id        String   @id @default(uuid())
+  name      String
+  email     String
+  /// One of the keys in src/lib/contact.ts (general, review, correction, partnership).
+  topic     String
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([createdAt(sort: Desc)])
+}
+
+/// What a Phone row describes (ADR-021). Each kind has its own URLs (/phones, /laptops), spec shape and admin.
+enum DeviceKind {
+  PHONE
+  LAPTOP
+}
+
+/// A device with its own spec-and-review page: a phone at /phones/[slug] (ADR-016) or a laptop at
+/// /laptops/[slug] (ADR-021), told apart by `kind`. The table keeps its original name.
+/// Additive: `npx prisma db push` creates Phone and PhoneReview without touching other tables, and
+/// adding `kind` only writes the default (PHONE) into existing rows.
+model Phone {
+  id              String        @id @default(uuid())
+  /// PHONE or LAPTOP. Decides the public URL, the spec schema (src/lib/phones or src/lib/laptops) and the admin.
+  kind            DeviceKind    @default(PHONE)
+  /// Lowercase URL slug, e.g. "samsung-galaxy-s23-ultra". Old slugs live in previousSlugs and 308-redirect.
+  slug            String        @unique
+  previousSlugs   String[]      @default([])
+  brand           String
+  /// slugify(brand); groups phones into /phones/brand/[brand] hubs.
+  brandSlug       String
+  /// Model name without the brand, e.g. "Galaxy S23 Ultra".
+  model           String
+  tagline         String?
+  published       Boolean       @default(false)
+  /// Set the first time the phone is published; the review's datePublished.
+  publishedAt     DateTime?
+  launchDate      DateTime?
+  imageUrl        String?
+  imageAlt        String?
+  /// Poster colour scheme, a key of POSTER_PALETTES in src/lib/phones/palettes.ts.
+  palette         String        @default("graphite")
+  /// Big text on the poster's diagonal band, e.g. "200MP camera". Derived from the specs when empty.
+  headline        String?
+  /// Structured specifications, validated by phoneSpecsSchema (src/lib/phones/schema.ts).
+  specs           Json          @default("{}")
+  /// [{ ramGb, storageGb, price? }], launch prices in whole rupees.
+  variants        Json          @default("[]")
+  /// [{ name, hex }]
+  colors          Json          @default("[]")
+  /// [{ store, url, price? }]: retailer links, rendered rel="sponsored nofollow".
+  stores          Json          @default("[]")
+  /// Lowest variant price, denormalised for sorting and "from ₹…".
+  priceFrom       Int?
+  priceUpdatedAt  DateTime?
+  /// Editor's score, 1–10 with one decimal.
+  score           Float?
+  /// { design?, display?, performance?, camera?, battery?, value? }, each 1–10.
+  subScores       Json          @default("{}")
+  verdict         String?
+  pros            String[]      @default([])
+  cons            String[]      @default([])
+  /// Sanitised HTML from the Tiptap editor (sanitised again on render, ADR-005).
+  reviewHtml      String?
+  /// Byline for the review (a person or team); falls back to the site name.
+  reviewer        String?
+  metaTitle       String?
+  metaDescription String?
+  ogImageUrl      String?
+  noindex         Boolean       @default(false)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  readerReviews   PhoneReview[]
+
+  // The /phones and /laptops indexes and the home strips list published devices of one kind by launch date, newest first.
+  @@index([kind, published, launchDate(sort: Desc)])
+  @@index([kind, brandSlug, published])
+}
+
+/// A reader's rating and review of a phone or laptop (a Phone row of either kind). Shown only once approved (ADR-020).
+model PhoneReview {
+  id        String   @id @default(uuid())
+  /// The device reviewed, whatever its kind (ADR-021).
+  phoneId   String
+  phone     Phone    @relation(fields: [phoneId], references: [id], onDelete: Cascade)
+  /// Display name as the reader typed it. No email or IP address is stored.
+  name      String
+  /// 1–5 stars.
+  rating    Int
+  title     String?
+  body      String
+  /// pending | approved | rejected (READER_REVIEW_STATUSES in src/lib/phones/types.ts).
+  status    String   @default("pending")
+  createdAt DateTime @default(now())
+
+  @@index([phoneId, status, createdAt(sort: Desc)])
+  @@index([status, createdAt(sort: Desc)])
 }

@@ -1,15 +1,7 @@
-import { clsx, type ClassValue } from "clsx"
-import { twMerge } from "tailwind-merge"
+import { clsx, type ClassValue } from 'clsx';
+import { twMerge } from 'tailwind-merge';
 
-export function generateSlug(title: string): string {
-  return title
-    .toLowerCase()
-    .replace(/[^\w\s-]/g, '') // Remove special chars
-    .replace(/[\s]+/g, '-')   // Replace spaces with -
-    .replace(/--+/g, '-')     // Replace multiple - with single
-    .trim()
-}
-
-export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs))
+/** Merges Tailwind class lists, letting later classes override earlier conflicting ones. */
+export function cn(...inputs: ClassValue[]): string {
+  return twMerge(clsx(inputs));
 }

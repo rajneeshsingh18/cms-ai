@@ -1,75 +1,65 @@
-import { prisma } from '@/lib/prisma';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import PageHeader from '@/components/PageHeader';
 import PostCard from '@/components/PostCard';
-import { Badge } from '@/components/ui/badge';
+import { safeDecode } from '@/lib/content';
+import { getPostsByTag, getTagsWithCounts } from '@/lib/posts';
+import { buildOpenGraph } from '@/lib/seo';
 
-interface PublicTagPageProps {
-  params: {
-    tagName: string;
+/** Tag pages were dynamic (a database query per visit); they are now SSG + ISR like articles. */
+export const revalidate = 3600;
+export const dynamicParams = true;
+
+interface TagPageProps {
+  params: Promise<{ tagName: string }>;
+}
+
+export async function generateStaticParams(): Promise<{ tagName: string }[]> {
+  const tags = await getTagsWithCounts();
+  return tags.map((tag) => ({ tagName: tag.name }));
+}
+
+export async function generateMetadata({ params }: TagPageProps): Promise<Metadata> {
+  const tagName = safeDecode((await params).tagName);
+  const path = `/tags/${encodeURIComponent(tagName)}`;
+  return {
+    title: `${tagName}: reviews and news`,
+    description: `Every story about ${tagName} on this blog, newest first.`,
+    alternates: { canonical: path },
+    openGraph: buildOpenGraph({ url: path }),
   };
 }
 
-/**
- * Fetches all PUBLISHED posts associated with a specific tag name.
- */
-async function getPostsByTag(tagName: string) {
-  const posts = await prisma.post.findMany({
-    where: {
-      published: true,
-      tags: {
-        some: {
-          name: decodeURIComponent(tagName),
-        },
-      },
-    },
-    include: {
-      tags: true,
-    },
-    orderBy: {
-      createdAt: 'desc',
-    },
-  });
-
-  return posts;
-}
-
-export default async function PublicTagPage({ params }: PublicTagPageProps) {
-  const tagName = decodeURIComponent(params.tagName);
+export default async function TagPage({ params }: TagPageProps): Promise<React.JSX.Element> {
+  const tagName = safeDecode((await params).tagName);
   const posts = await getPostsByTag(tagName);
+  // A tag with no published posts is not a page worth indexing.
+  if (posts.length === 0) notFound();
 
   return (
-    <main className="bg-amber-50 min-h-screen py-12 md:py-16">
-      <div className="container mx-auto px-4">
-        <header className="text-center mb-16 md:mb-20">
-          <h1 
-            className="text-4xl md:text-5xl font-bold font-serif tracking-tighter text-foreground"
-            style={{ textShadow: '2px 2px 2px rgba(0,0,0,1)' }}
+    <div className="page-container pb-16">
+      <PageHeader title={tagName}>
+        <p className="mt-4 flex flex-wrap gap-x-4 text-steel">
+          <span className="tabular-nums">
+            {posts.length} {posts.length === 1 ? 'story' : 'stories'}, newest first
+          </span>
+          <Link
+            href="/topic"
+            className="font-semibold text-graphite underline decoration-badge decoration-2 underline-offset-4"
           >
-            Posts Tagged With
-          </h1>
-          <Badge 
-            className="text-2xl mt-4 bg-amber-100 text-foreground border-2 border-foreground rounded-none font-mono px-4 py-2"
-          >
-            {tagName}
-          </Badge>
-        </header>
-
-        {posts.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">
-            {posts.map((post) => (
-              <PostCard key={post.id} post={post} />
-            ))}
-          </div>
-        ) : (
-          <div className="text-center py-16 space-y-4 bg-white/50 backdrop-blur-sm rounded-xl border-2 border-foreground">
-            <h2 className="text-2xl md:text-3xl font-semibold font-serif text-foreground">
-              No Posts Found
-            </h2>
-            <p className="mt-2 text-foreground/80 font-mono max-w-md mx-auto">
-              There are no posts with this tag yet. Try exploring others!
-            </p>
-          </div>
-        )}
-      </div>
-    </main>
+            All topics
+          </Link>
+        </p>
+      </PageHeader>
+      <section
+        aria-label={`Stories about ${tagName}`}
+        className="grid grid-cols-1 gap-x-8 gap-y-12 py-10 sm:grid-cols-2 md:py-14 lg:grid-cols-3"
+      >
+        {posts.map((post, index) => (
+          <PostCard key={post.id} post={post} priority={index === 0} />
+        ))}
+      </section>
+    </div>
   );
 }

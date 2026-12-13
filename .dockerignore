@@ -1,0 +1,15 @@
+node_modules
+.next
+.next-*
+.git
+.github
+.vscode
+.env*
+!.env.example
+coverage
+playwright-report
+test-results
+perf-results
+docs
+tests
+*.log

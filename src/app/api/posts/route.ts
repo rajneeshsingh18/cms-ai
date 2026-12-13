@@ -1,79 +1,102 @@
-import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
-import { auth } from '@clerk/nextjs/server';
+import { getAdminSession } from '@/lib/auth';
+import { uniqueSlug } from '@/lib/content';
+import { logger } from '@/lib/logger';
+import { prisma } from '@/lib/prisma';
+import { apiRateLimiter } from '@/lib/rate-limit';
+import { revalidateAdminViews, revalidatePublicContent } from '@/lib/revalidate';
+import { sanitizePostHtml } from '@/lib/sanitize';
+import { firstErrors, postIdSchema, postInputSchema } from '@/lib/validation';
 
 /**
- * Generates a unique, URL-friendly slug from a title.
- * Appends a random 6-character string to prevent collisions.
+ * Admin JSON API (documented in docs/openapi.yaml).
+ *
+ *   GET  /api/posts?limit=20&cursor=<id>  list posts (drafts included), newest first
+ *   POST /api/posts                        create a post
+ *
+ * Both require an admin Clerk session. Responses are never cached.
  */
-function createUniqueSlug(title: string): string {
-  const baseSlug = title
-    .toLowerCase()
-    .replace(/ /g, '-')
-    .replace(/[^\w-]+/g, '');
-  
-  const randomSuffix = Math.random().toString(36).substring(2, 8);
+export const dynamic = 'force-dynamic';
 
-  return `${baseSlug}-${randomSuffix}`;
+const NO_STORE = { 'Cache-Control': 'private, no-store' };
+
+function json(body: unknown, status = 200, headers: Record<string, string> = {}): NextResponse {
+  return NextResponse.json(body, { status, headers: { ...NO_STORE, ...headers } });
 }
 
-/**
- * Handles GET requests to fetch all posts.
- */
-export async function GET() {
-  // This route is protected, but we are fetching for an admin
-  // so we can assume they should see all posts.
-  // Add auth check for security.
-  const { userId } = await auth();
-  if (!userId) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+export async function GET(request: Request): Promise<NextResponse> {
+  const session = await getAdminSession();
+  if (!session) return json({ error: 'Unauthorized' }, 401);
+
+  const params = new URL(request.url).searchParams;
+  const limit = Math.min(100, Math.max(1, Number(params.get('limit')) || 20));
+  const cursor = params.get('cursor');
+  if (cursor !== null && !postIdSchema.safeParse(cursor).success) return json({ error: 'Invalid cursor' }, 400);
 
   try {
     const posts = await prisma.post.findMany({
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      select: {
+        id: true,
+        title: true,
+        slug: true,
+        published: true,
+        imageUrl: true,
+        metaDescription: true,
+        createdAt: true,
+        updatedAt: true,
+        tags: { select: { name: true } },
+      },
     });
-    return NextResponse.json(posts);
+    const hasMore = posts.length > limit;
+    const page = hasMore ? posts.slice(0, limit) : posts;
+    return json({
+      data: page.map((post) => ({ ...post, tags: post.tags.map((tag) => tag.name) })),
+      nextCursor: hasMore ? (page.at(-1)?.id ?? null) : null,
+    });
   } catch (error) {
-    console.error('GET /api/posts error:', error);
-    return NextResponse.json({ error: "Failed to fetch posts" }, { status: 500 });
+    logger.error('api.posts.list_failed', { error });
+    return json({ error: 'Failed to fetch posts' }, 500);
   }
 }
 
+export async function POST(request: Request): Promise<NextResponse> {
+  const session = await getAdminSession();
+  if (!session) return json({ error: 'Unauthorized' }, 401);
 
-/**
- * Handles POST requests to create a new post.
- */
-export async function POST(request: Request) {
-  const { userId } = await auth();
-  if (!userId) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const limit = apiRateLimiter(`api:${session.userId}`);
+  if (!limit.success)
+    return json({ error: 'Too many requests' }, 429, { 'Retry-After': String(Math.ceil(limit.retryAfterMs / 1000)) });
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: 'Body must be valid JSON' }, 400);
   }
 
+  const parsed = postInputSchema.safeParse(body);
+  if (!parsed.success) return json({ error: 'Validation failed', fields: firstErrors(parsed.error) }, 422);
+  const { tags, ...fields } = parsed.data;
+
   try {
-    const { title, content } = await request.json();
-
-    if (!title || !content) {
-      return NextResponse.json(
-        { error: 'Title and content are required' },
-        { status: 400 }
-      );
-    }
-
-    const newPost = await prisma.post.create({
+    const post = await prisma.post.create({
       data: {
-        title,
-        content,
-        slug: createUniqueSlug(title),
+        ...fields,
+        content: sanitizePostHtml(fields.content),
+        slug: uniqueSlug(fields.title),
+        tags: { connectOrCreate: tags.map((name) => ({ where: { name }, create: { name } })) },
       },
+      select: { id: true, slug: true, title: true, published: true, createdAt: true },
     });
-
-    return NextResponse.json(newPost, { status: 201 });
+    revalidateAdminViews();
+    if (post.published) revalidatePublicContent([post.slug]);
+    logger.info('api.posts.created', { slug: post.slug, userId: session.userId });
+    return json({ data: post }, 201, { Location: `/blog/${post.slug}` });
   } catch (error) {
-    console.error('POST /api/posts error:', error);
-    return NextResponse.json(
-      { error: 'Failed to create post' },
-      { status: 500 }
-    );
+    logger.error('api.posts.create_failed', { error, userId: session.userId });
+    return json({ error: 'Failed to create post' }, 500);
   }
 }

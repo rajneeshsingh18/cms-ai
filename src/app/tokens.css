@@ -1,0 +1,98 @@
+/*
+ * Design tokens, custom variants and custom utilities, shared by both
+ * stylesheets (ADR-017). globals.css imports this file; the admin sheet,
+ * src/app/(admin)/admin.css, `@reference`s it, so its utilities use the same
+ * theme without emitting it twice. Keep this file free of rules that output
+ * CSS by themselves: those belong in globals.css.
+ */
+@custom-variant dark (&:is(.dark *));
+/* Public-site colour theme, set on <html data-theme> before first paint (src/lib/theme.ts). */
+@custom-variant theme-dark (&:where([data-theme='dark'] *));
+/* Only when scripts run: <html data-js> is set before first paint (src/lib/theme.ts). */
+@custom-variant js (&:where([data-js] *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  /* --font-archivo is defined by next/font in the root layout (one variable file: weight + width axes). */
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  /* Serif and mono use system faces: zero font bytes for the retro look. */
+  --font-serif: ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+/*
+ * Public site design tokens: "Glass & Graphite" (docs/DESIGN_SYSTEM.md).
+ * Named after phone finishes; the one accent is notification-badge red and
+ * only ever marks what is new, active or actionable. The admin area keeps
+ * its own amber styling and the shadcn variables below.
+ */
+@theme {
+  --color-paper: #ffffff;
+  --color-glass: #eef1f4;
+  --color-graphite: #16181b;
+  --color-steel: #59616b;
+  --color-hairline: #d5dae0;
+  /* Form-control borders: 3.8:1 on paper, meets WCAG 1.4.11 non-text contrast. */
+  --color-control: #7a838e;
+  --color-badge: #d92d20;
+
+  /* Images are framed like phone displays; smaller frames get a smaller radius. */
+  --radius-screen: 1.75rem;
+  --radius-screen-sm: 1.25rem;
+}
+
+/* Phone poster colours: the --poster-* values are picked per theme in globals.css (.poster). */
+@theme inline {
+  --color-poster-paper: var(--poster-paper);
+  --color-poster-ink: var(--poster-ink);
+  --color-poster-muted: var(--poster-muted);
+  --color-poster-band: var(--poster-band);
+  --color-poster-band-ink: var(--poster-band-ink);
+  --color-poster-accent: var(--poster-accent);
+  --color-poster-bubble: var(--poster-bubble);
+  --color-poster-bubble-ink: var(--poster-bubble-ink);
+}
+
+/* Tall, narrow headlines echo tall, narrow screens. Maps to Archivo's width axis. */
+@utility font-condensed {
+  font-stretch: 72%;
+}
+
+/* Dotted drafting grid behind technical drawings (the teardown, the 404 page). */
+@utility blueprint {
+  background-image: radial-gradient(circle at 1px 1px, var(--color-control) 1px, transparent 0);
+  background-size: 22px 22px;
+  background-position: -1px -1px;
+}
+
+/* The public site's one content width (1216px), with phone-friendly gutters. */
+@utility page-container {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 76rem;
+  padding-inline: 1rem;
+  @media (width >= 40rem) {
+    padding-inline: 1.5rem;
+  }
+}

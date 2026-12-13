@@ -1,9 +1,9 @@
-import { SignIn } from "@clerk/nextjs";
+import { SignIn } from '@clerk/nextjs';
 
-export default function Page() {
+export default function SignInPage(): React.JSX.Element {
   return (
-    <div className="flex justify-center items-center h-screen">
-      <SignIn path="/sign-in" />
-    </div>
+    <main className="flex h-screen items-center justify-center bg-amber-50">
+      <SignIn path="/sign-in" fallbackRedirectUrl="/dashboard" />
+    </main>
   );
 }

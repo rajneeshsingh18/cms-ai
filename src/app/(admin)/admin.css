@@ -1,0 +1,26 @@
+/*
+ * The admin area's stylesheet (ADR-017), loaded by ./layout.tsx on top of
+ * globals.css.
+ *
+ * It generates every utility used anywhere in src/, not just the admin's. A
+ * page that loads two sheets must find each element's classes in one of them,
+ * in Tailwind's order: otherwise a base class in the later sheet (`hidden`)
+ * beats a variant in the earlier one (`md:flex`). This sheet comes last, so it
+ * must hold them all. React also keeps a stylesheet after a client-side
+ * navigation, so this sheet stays loaded when the back button or the sign-out
+ * redirect returns to a public page, and that page must still look right.
+ *
+ * globals.css already provides the theme variables, base styles, fonts and
+ * hand-written components, so the two `@reference` lines only make Tailwind's
+ * theme and the site's tokens, variants and custom utilities available here
+ * without emitting them again.
+ */
+@reference 'tailwindcss';
+@reference '../tokens.css';
+@import 'tailwindcss/utilities' layer(utilities) source(none);
+/* The dialogs, sheets and toasts animate with tw-animate-css. The public sheet
+   does not load it because no public page uses it. */
+@import 'tw-animate-css';
+@plugin "@tailwindcss/typography";
+
+@source '../../';

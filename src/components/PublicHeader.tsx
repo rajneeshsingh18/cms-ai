@@ -1,55 +1,35 @@
-"use client";
+import HoverPrefetchLink from '@/components/HoverPrefetchLink';
+import SiteNav from '@/components/SiteNav';
+import { siteConfig } from '@/lib/site';
 
-import Link from 'next/link';
-import { Button } from '@/components/ui/button';
-import { SignInButton, SignedIn, SignedOut, UserButton } from "@clerk/nextjs";
-
-export default function Header() {
+/**
+ * Server component; only the navigation (active state, mobile menu) is a
+ * small client component.
+ *
+ * The admin link moved to the footer: readers never need it, and the old
+ * header gave it the most prominent button on every page. Middleware still
+ * sends signed-out visitors from /dashboard to /sign-in.
+ *
+ * Nav links prefetch on intent rather than on load: default viewport prefetch
+ * fetched every nav target's payload on each page view, competing with the
+ * LCP image on mobile.
+ */
+export default function PublicHeader(): React.JSX.Element {
   return (
-    <header className="bg-amber-50 border-b-2 border-foreground sticky top-0 z-50">
-      <div className="container mx-auto flex h-16 items-center justify-between px-4">
-        {/* Styled Blog Title */}
-        <Link href="/" className="text-xl md:text-2xl font-bold font-serif tracking-wider">
-          My AI Blog
-        </Link>
-
-        {/* Styled Navigation */}
-        <nav className="flex items-center gap-3 md:gap-4">
-          <Link href="/" className="text-sm font-mono text-foreground/80 hover:text-foreground hover:underline transition-colors hidden md:inline-block">
-            Home
-          </Link>
-          <Link href="/topic" className="text-sm font-mono text-foreground/80 hover:text-foreground hover:underline transition-colors hidden md:inline-block">
-            Topic
-          </Link>
-          <Link href="/about" className="text-sm font-mono text-foreground/80 hover:text-foreground hover:underline transition-colors hidden md:inline-block">
-            About
-          </Link>
-          
-          {/* Clerk Authentication Buttons with Retro Styling */}
-          <SignedIn>
-            <Link href="/dashboard">
-              <Button 
-                variant="outline" 
-                className="bg-amber-100 border-2 border-foreground rounded-md shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 transition-all"
-              >
-                Dashboard
-              </Button>
-            </Link>
-            <div className="ml-2">
-              <UserButton afterSignOutUrl="/" />
-            </div>
-          </SignedIn>
-
-          <SignedOut>
-            <SignInButton mode="modal">
-              <Button 
-                className="bg-foreground text-amber-50 rounded-md border-2 border-foreground shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 transition-all"
-              >
-                Admin Login
-              </Button>
-            </SignInButton>
-          </SignedOut>
-        </nav>
+    <header className="sticky top-0 z-50 border-b border-hairline bg-paper">
+      <div className="mx-auto flex h-16 max-w-[76rem] items-stretch justify-between gap-4 px-4 sm:px-6">
+        <HoverPrefetchLink
+          href="/"
+          translate="no"
+          className="flex items-center font-condensed text-[1.65rem] leading-none font-extrabold tracking-tight text-graphite"
+        >
+          {siteConfig.name}
+          {/* The brand mark: a notification badge, as on the favicon. */}
+          <span aria-hidden="true" className="ml-1 size-2 -translate-y-2.5 rounded-full bg-badge" />
+        </HoverPrefetchLink>
+        <div className="flex items-stretch gap-2">
+          <SiteNav />
+        </div>
       </div>
     </header>
   );

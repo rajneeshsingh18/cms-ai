@@ -1,0 +1,43 @@
+Route (app)                                                          Size  First Load JS  Revalidate  Expire
+┌ ○ /                                                               908 B         112 kB          1h     25h
+├ ○ /_not-found                                                     163 B         103 kB
+├ ○ /about                                                          163 B         103 kB
+├ ƒ /api/posts                                                      163 B         103 kB
+├ ○ /apple-icon                                                     163 B         103 kB
+├ ● /blog/[slug]                                                    908 B         112 kB          1h     25h
+├   ├ /blog/shipping-a-nextjs-blog-that-scores-100-on-lighthouse                                  1h     25h
+├   ├ /blog/react-server-components-without-the-hype                                              1h     25h
+├   ├ /blog/what-actually-moves-lcp-on-mobile                                                     1h     25h
+├   └ [+19 more paths]
+├ ƒ /dashboard                                                      163 B         103 kB
+├ ○ /feed.xml                                                       163 B         103 kB          1h     25h
+├ ○ /icon                                                           163 B         103 kB
+├ ○ /opengraph-image                                                163 B         103 kB
+├ ● /page/[page]                                                    908 B         112 kB          1h     25h
+├   ├ /page/2                                                                                     1h     25h
+├   ├ /page/3                                                                                     1h     25h
+├   └ /page/4                                                                                     1h     25h
+├ ƒ /posts                                                          736 B         115 kB
+├ ƒ /posts/edit/[id]                                              8.42 kB         146 kB
+├ ƒ /posts/filter/[tagName]                                         736 B         115 kB
+├ ƒ /posts/new                                                    6.26 kB         133 kB
+├ ○ /preview                                                      3.66 kB         120 kB
+├ ○ /robots.txt                                                     163 B         103 kB
+├ ƒ /settings                                                       163 B         103 kB
+├ ƒ /sign-in/[[...sign-in]]                                         539 B         141 kB
+├ ○ /sitemap.xml                                                    163 B         103 kB          1h     25h
+├ ƒ /tags                                                         5.73 kB         138 kB
+├ ● /tags/[tagName]                                                 908 B         112 kB          1h     25h
+├   ├ /tags/databases                                                                             1h     25h
+├   ├ /tags/devops                                                                                1h     25h
+├   ├ /tags/nextjs                                                                                1h     25h
+├   └ [+5 more paths]
+└ ○ /topic                                                          165 B         107 kB          1h     25h
++ First Load JS shared by all                                      103 kB
+  ├ chunks/1255-b84741b894bb9354.js                               46.6 kB
+  ├ chunks/4bd1b696-f785427dddbba9fb.js                           54.2 kB
+  └ other shared chunks (total)                                   2.16 kB
+ƒ Middleware                                                      86.4 kB
+○  (Static)   prerendered as static content
+●  (SSG)      prerendered as static HTML (uses generateStaticParams)
+ƒ  (Dynamic)  server-rendered on demand

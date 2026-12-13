@@ -1,0 +1,35 @@
+/* Hand-written styles for src/components/phones/page (imported by src/app/globals.css). Keep rules inside @layer components. */
+
+@layer components {
+  /*
+   * Anchor jumps (the in-page nav, "#reader-reviews" links) land below the
+   * sticky header and the sticky in-page nav: html already pads 5rem for the
+   * header; this adds the nav's 2.75rem and a little air. Utilities such as
+   * scroll-mt-* on a section still win (this layer sits below utilities).
+   * SectionNav's LINE (144 px) must stay at or below 5rem + this margin.
+   */
+  [data-phone-page] section[id] {
+    scroll-margin-top: 3.5rem;
+  }
+
+  /* Keyboard focus under the sticky nav: SectionNav scrolls it clear (scroll-margin does not, in Chromium). */
+
+  /*
+   * The poster's diagonal band (bg-poster-band in the markup). The element
+   * itself sits in the copy column, so its text lines up with the name above
+   * it; a spread shadow in the band's colour carries it to both edges of the
+   * poster (which clips it), and the clip-path keeps that shadow to the
+   * band's own height.
+   */
+  .phone-band {
+    box-shadow: 0 0 0 100vmax var(--poster-band);
+    clip-path: inset(0 -100vmax);
+  }
+
+  /* Forced colours drop backgrounds and shadows: keep the band's edges visible. */
+  @media (forced-colors: active) {
+    .phone-band {
+      border-block: 2px solid CanvasText;
+    }
+  }
+}

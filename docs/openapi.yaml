@@ -1,0 +1,148 @@
+openapi: 3.1.0
+info:
+  title: cms-ai admin API
+  version: 0.2.0
+  description: |
+    JSON API for the blog's admin area. Every endpoint requires a Clerk session
+    belonging to a user listed in ADMIN_USER_IDS (cookie `__session` set by Clerk
+    sign-in, or `Authorization: Bearer <session token>`). Responses are sent with
+    `Cache-Control: private, no-store`.
+
+    Public reading surfaces are not part of this API: they are static HTML pages,
+    `/feed.xml` (RSS 2.0), `/sitemap.xml` and `/robots.txt`.
+servers:
+  - url: http://localhost:3000
+security:
+  - clerkSession: []
+paths:
+  /api/posts:
+    get:
+      summary: List posts, newest first (drafts included)
+      operationId: listPosts
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: cursor
+          in: query
+          description: The `nextCursor` value from the previous page.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: One page of posts.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, nextCursor]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/PostListItem' }
+                  nextCursor: { type: [string, 'null'], format: uuid }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '500': { $ref: '#/components/responses/Error' }
+    post:
+      summary: Create a post
+      operationId: createPost
+      description: |
+        `content` is HTML and is sanitized server-side against an allow-list
+        (scripts, event handlers, iframes and non-http(s) URLs are removed).
+        Rate limited to a burst of 30 and 60 requests per minute per admin.
+        Publishing a post purges the cached public pages that list it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PostInput' }
+      responses:
+        '201':
+          description: Created.
+          headers:
+            Location:
+              description: Public URL of the post (only resolves once published).
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/CreatedPost' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '422':
+          description: Validation failed; `fields` maps each invalid field to its first error.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error: { type: string, example: Validation failed }
+                  fields:
+                    type: object
+                    additionalProperties: { type: string }
+                    example: { title: Title is required. }
+        '429':
+          description: Rate limited.
+          headers:
+            Retry-After: { schema: { type: integer }, description: Seconds until a request is allowed. }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '500': { $ref: '#/components/responses/Error' }
+components:
+  securitySchemes:
+    clerkSession:
+      type: http
+      scheme: bearer
+      description: Clerk session token (or the `__session` cookie).
+  responses:
+    Error:
+      description: Error.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+    PostInput:
+      type: object
+      required: [title, content]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        content: { type: string, minLength: 1, maxLength: 500000, description: HTML }
+        imageUrl: { type: [string, 'null'], format: uri, pattern: '^https://' }
+        tags:
+          description: Comma-separated string or array; trimmed, de-duplicated case-insensitively, at most 10 of ≤40 chars.
+          oneOf:
+            - type: string
+            - type: array
+              items: { type: string }
+        metaDescription: { type: [string, 'null'], maxLength: 300 }
+        published: { type: boolean, default: false }
+    PostListItem:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        slug: { type: string }
+        published: { type: boolean }
+        imageUrl: { type: [string, 'null'] }
+        metaDescription: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        tags:
+          type: array
+          items: { type: string }
+    CreatedPost:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        slug: { type: string }
+        title: { type: string }
+        published: { type: boolean }
+        createdAt: { type: string, format: date-time }
